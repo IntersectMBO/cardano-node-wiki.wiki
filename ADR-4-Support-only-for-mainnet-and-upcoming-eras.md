@@ -298,6 +298,7 @@ internal/Cardano/Api/Experimental/Tx.hs:122:65: error: [GHC-83865]
     |
 122 | testBabbageEra = eraSpecificLedgerTxBody CurrentEra undefined $ defaultTxBodyContent ShelleyBasedEraBabbage
 ```
+### GADT flexibility
 
 The flexibility of GADTs also bites us as just by looking at the code it appears the deprecated code path is reachable, but it is not:
 
@@ -327,7 +328,7 @@ eraSpecificLedgerTxBody UpcomingEra ledgerbody _bc = return ledgerbody
 --  return $ ledgerbody  & L.updateTxBodyL .~ setUpdateProposal
 ```
 
-Type era when called: 
+Type error when called: 
 
 ```
 ghci> eraSpecificLedgerTxBody UpcomingEra undefined undefined
@@ -337,13 +338,20 @@ ghci> eraSpecificLedgerTxBody UpcomingEra undefined undefined
     • In a stmt of an interactive GHCi command: print it
 ```
 
+# Approach
+
+The new api should be created adjacant to the existing one. We then slowly replace the use of the existing api in cardano-api, eventually deprecating the "old" api. 
+
+With respect to cardano-cli, we should introduce top level `current-era` and `upcoming-era` commands. We would have to release a cli version specific for post-hardfork usage, as `current-era` and `upcoming-era` command will have different semantics to the pre-hardfork commands.
 # Decision
 
 
 # Consequences
 
-The adopted version constraints setting policy should be used in `cardano-node`, `cardano-api`, and `cardano-cli` projects.
-This will allow for less error-prone dependency management.
+- Less boiler plate in cardano-api and in users' codebases 
+- Clearer defined boundaries as to new functionality being introduced due to a new era
+- Lower maintenance overhead 
+- The need for an era agnostic api with respect to update proposals (these change on the Babbage/Conway boundary)
 
 # References
 1: [ShelleyBasedEra](https://github.com/IntersectMBO/cardano-api/blob/873397bfe0436c224c593f456a3bc237ee0af0c8/cardano-api/internal/Cardano/Api/Eon/ShelleyBasedEra.hs#L123)
