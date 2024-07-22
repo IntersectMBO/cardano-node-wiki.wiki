@@ -298,7 +298,39 @@ internal/Cardano/Api/Experimental/Tx.hs:122:65: error: [GHC-83865]
 The flexibility of GADTs also bites us as just by looking at the code it appears the deprecated code path is reachable, but it is not:
 
 ```
+eraSpecificLedgerTxBody
+  :: Era era
+  -> Ledger.TxBody (ToConstrainedEra era)
+  -> TxBodyContent BuildTx (AvailableErasToSbe era)
+  -> Either UnsignedTxError (Ledger.TxBody (ToConstrainedEra era))
+eraSpecificLedgerTxBody CurrentEra ledgerbody bc =
+  let propProcedures = txProposalProcedures bc
+      voteProcedures = txVotingProcedures bc
+      treasuryDonation = txTreasuryDonation bc
+      currentTresuryValue = txCurrentTreasuryValue bc
+  in return $
+       ledgerbody
+          & L.proposalProceduresTxBodyL .~ convProposalProcedures (maybe TxProposalProceduresNone unFeatured propProcedures)
+          & L.votingProceduresTxBodyL .~ convVotingProcedures (maybe TxVotingProceduresNone unFeatured voteProcedures)
+          & L.treasuryDonationTxBodyL .~ maybe (L.Coin 0) unFeatured treasuryDonation
+          & L.currentTreasuryValueTxBodyL .~ L.maybeToStrictMaybe (unFeatured <$> currentTresuryValue)
 
+eraSpecificLedgerTxBody UpcomingEra ledgerbody _bc = return ledgerbody
+--  sbe <- maybe (Left $ error "eraSpecificLedgerTxBody: TODO") Right $ protocolVersionToSbe CurrentEra
+--
+--  setUpdateProposal <- first UnsignedTxError $ convTxUpdateProposal sbe (txUpdateProposal bc)
+--
+--  return $ ledgerbody  & L.updateTxBodyL .~ setUpdateProposal
+```
+
+Type era when called: 
+
+```
+ghci> eraSpecificLedgerTxBody UpcomingEra undefined undefined
+
+<interactive>:9:1: error: [GHC-64725]
+    • There is currently no planned upcoming era. Use CurrentEra instead.
+    • In a stmt of an interactive GHCi command: print it
 ```
 
 # Decision
