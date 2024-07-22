@@ -59,6 +59,8 @@ type family UninhabitableType a where
     TypeError ('Text "There is currently no planned upcoming era. Use CurrentEra constructor instead.")
 ```
 
+### Deprecation as seen by users 
+
 The following is a two stage example of how a user would consume the api and how a user would see a deprecation of an era
 
 ```
@@ -121,6 +123,8 @@ This deprecation will happen only after the hardfork has been successful. There 
 ## Downsides
 
 Because we are using GADTs our library functions will have unreachable code paths that will compile, however trying to use the unreachable values will result in a type error. E.g
+
+### Deprecation as seen by cardano-api maintainers
 
 Before deprecation:
 
