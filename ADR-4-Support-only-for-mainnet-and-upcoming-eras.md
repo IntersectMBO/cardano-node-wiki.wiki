@@ -7,7 +7,7 @@
 ## Background
  
 In the cardano blockchain, available functionality is determined by the era (more precisely the protocol version). To capture this we defined the following types<sup>1, 2</sup>:
-```
+```haskell
 data ShelleyBasedEra era where
   ShelleyBasedEraShelley :: ShelleyBasedEra ShelleyEra
   ShelleyBasedEraAllegra :: ShelleyBasedEra AllegraEra
@@ -34,7 +34,7 @@ Users consuming `cardano-api` are only interested in functionality relevant to m
 
 ## Code 
 
-```
+```haskell
 data ConwayEra
 
 data BabbageEra 
@@ -63,7 +63,7 @@ type family UninhabitableType a where
 
 The following is a two stage example of how a user would consume the api and how a user would see a deprecation of an era
 
-```
+```haskell
 -- TODO: These constraints can be hidden
 makeUnsignedTx
   :: Ledger.EraCrypto (ToConstrainedEra era) ~ L.StandardCrypto
@@ -87,7 +87,7 @@ In the current state of affairs both `testBabbageUnsignedTx` and `testConwayUnsi
 
 Changes:
 
-```
+```haskell
 {-# DEPRECATED BabbageEra "We are currently in the Conway era. Please update your type Signature to ConwayEra" #-}
 data BabbageEra
 ...
@@ -100,7 +100,7 @@ data Era era where
 ```
 Type errors:
 
-```
+```haskell
 In the use of type constructor or class ‘BabbageEra’
 (imported from Cardano.Api.Experimental.Eras, but defined in Cardano.Api.Protocol.AvailableEras):
 Deprecated: "We are currently in the Conway era. Please update your type Signature to ConwayEra"
@@ -128,7 +128,7 @@ Because we are using GADTs our library functions will have unreachable code path
 
 Before deprecation:
 
-```
+```haskell
 
 testBabbageEra :: Either UnsignedTxError (Ledger.TxBody (ToConstrainedEra BabbageEra))
 testBabbageEra = eraSpecificLedgerTxBody CurrentEra undefined $ defaultTxBodyContent ShelleyBasedEraBabbage
@@ -163,7 +163,7 @@ eraSpecificLedgerTxBody UpcomingEra ledgerbody bc =
 ```
 After deprecation:
 
-```
+```haskell
 internal/Cardano/Api/Experimental/Tx.hs:123:26: error: [GHC-39999]
     • Could not deduce ‘L.ShelleyEraTxBody
                           Ouroboros.Consensus.Shelley.Eras.StandardConway’
@@ -245,7 +245,7 @@ We get somewhat obscure type errors but this should not be an issue as this is a
 
 However downstream users get better type eras:
 
-```
+```haskell
 internal/Cardano/Api/Experimental/Tx.hs:125:41: error: [GHC-64725]
     • There is currently no planned upcoming era. Use CurrentEra instead.
     • In the first argument of ‘eraSpecificLedgerTxBody’, namely
@@ -302,7 +302,7 @@ internal/Cardano/Api/Experimental/Tx.hs:122:65: error: [GHC-83865]
 
 The flexibility of GADTs also bites us as just by looking at the code it appears the deprecated code path is reachable, but it is not:
 
-```
+```haskell
 eraSpecificLedgerTxBody
   :: Era era
   -> Ledger.TxBody (ToConstrainedEra era)
@@ -330,7 +330,7 @@ eraSpecificLedgerTxBody UpcomingEra ledgerbody _bc = return ledgerbody
 
 Type error when called: 
 
-```
+```haskell
 ghci> eraSpecificLedgerTxBody UpcomingEra undefined undefined
 
 <interactive>:9:1: error: [GHC-64725]
