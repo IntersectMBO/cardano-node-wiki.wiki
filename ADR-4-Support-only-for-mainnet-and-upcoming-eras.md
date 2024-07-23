@@ -39,9 +39,18 @@ data ConwayEra
 
 data BabbageEra 
 
+-- Let's us constrain the era possibilities to mainnet's era
+-- and a potential upcoming era
 type family ToConstrainedEra era = (r :: Type) | r -> era where
   ToConstrainedEra BabbageEra = Ledger.Babbage
   ToConstrainedEra ConwayEra = Ledger.Conway
+
+-- Allows us to gradually change the api without breaking things.
+-- This will eventually be removed.
+type family AvailableErasToSbe era = (r :: Type) | r -> era where
+  AvailableErasToSbe BabbageEra = Api.BabbageEra
+  AvailableErasToSbe ConwayEra = Api.ConwayEra
+
 
 data Era era where
   -- | The era currently active on Cardano's mainnet.
